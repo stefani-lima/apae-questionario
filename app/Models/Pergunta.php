@@ -33,7 +33,7 @@ final class Pergunta
     public function listarAtivas(): array
     {
         return $this->db->query(
-            'SELECT id, texto, tipo, obrigatoria FROM perguntas WHERE ativa ORDER BY ordem, id'
+            'SELECT id, texto, tipo, obrigatoria, aceita_nao_utilizei FROM perguntas WHERE ativa ORDER BY ordem, id'
         )->fetchAll();
     }
 
@@ -66,13 +66,14 @@ final class Pergunta
         return $erros;
     }
 
-    public function criar(string $texto, string $tipo, bool $obrigatoria, bool $ativa): int
+    public function criar(string $texto, string $tipo, bool $obrigatoria, bool $ativa, bool $aceitaNaoUtilizei = true): int
     {
         $stmt = $this->db->prepare(
-            'INSERT INTO perguntas (texto, tipo, obrigatoria, ativa, ordem)
-             VALUES (:texto, :tipo, :obrigatoria, :ativa, (SELECT COALESCE(MAX(ordem), 0) + 1 FROM perguntas))
+            'INSERT INTO perguntas (texto, tipo, obrigatoria, ativa, aceita_nao_utilizei, ordem)
+             VALUES (:texto, :tipo, :obrigatoria, :ativa, :nao_utilizei, (SELECT COALESCE(MAX(ordem), 0) + 1 FROM perguntas))
              RETURNING id'
         );
+        $stmt->bindValue('nao_utilizei', $aceitaNaoUtilizei, PDO::PARAM_BOOL);
         $stmt->bindValue('texto', trim($texto));
         $stmt->bindValue('tipo', $tipo);
         $stmt->bindValue('obrigatoria', $obrigatoria, PDO::PARAM_BOOL);
@@ -81,13 +82,15 @@ final class Pergunta
         return (int) $stmt->fetchColumn();
     }
 
-    public function atualizar(int $id, string $texto, string $tipo, bool $obrigatoria, bool $ativa): void
+    public function atualizar(int $id, string $texto, string $tipo, bool $obrigatoria, bool $ativa, bool $aceitaNaoUtilizei = true): void
     {
         $stmt = $this->db->prepare(
             'UPDATE perguntas
-                SET texto = :texto, tipo = :tipo, obrigatoria = :obrigatoria, ativa = :ativa, atualizado_em = NOW()
+                SET texto = :texto, tipo = :tipo, obrigatoria = :obrigatoria, ativa = :ativa,
+                    aceita_nao_utilizei = :nao_utilizei, atualizado_em = NOW()
               WHERE id = :id'
         );
+        $stmt->bindValue('nao_utilizei', $aceitaNaoUtilizei, PDO::PARAM_BOOL);
         $stmt->bindValue('texto', trim($texto));
         $stmt->bindValue('tipo', $tipo);
         $stmt->bindValue('obrigatoria', $obrigatoria, PDO::PARAM_BOOL);

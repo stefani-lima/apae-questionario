@@ -32,7 +32,7 @@ final class QuestionarioController extends Controller
         }
 
         $perguntas = (new Pergunta())->listarAtivas();
-        [$respostas, $erros, $valores] = Avaliacao::validarRespostas($perguntas, $_POST['resp'] ?? []);
+        [$respostas, $erros, $valores] = Avaliacao::validarRespostas($perguntas, $_POST['resp'] ?? [], $_POST['detalhe'] ?? []);
 
         if ($erros) {
             $this->mostrarFormulario($perguntas, $erros, $valores);

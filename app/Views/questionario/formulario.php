@@ -17,7 +17,7 @@ $total = count($perguntas);
     <section class="abertura">
         <h1>Como foi a sua visita hoje?</h1>
         <p class="abertura-texto">
-            São <?= $total ?> perguntas rápidas. Toque na carinha que mais combina com o que você sentiu.
+            São <?= $total ?> perguntas rápidas. Toque na carinha que mais combina com o que você sentiu. Se não usou algum serviço, toque em "Não utilizei".
         </p>
     </section>
 
@@ -62,16 +62,34 @@ $total = count($perguntas);
                     <?php endif; ?>
                 </legend>
 
-                <?php if ($pergunta['tipo'] === 'escala'): ?>
+                <?php if ($pergunta['tipo'] === 'escala'):
+                    $detalhe = $valores["d$id"] ?? '';
+                ?>
                     <div class="escala">
                         <?php foreach (ROTULOS_NOTA as $nota => $rotulo): ?>
                             <label class="opcao">
                                 <input type="radio" name="resp[<?= $id ?>]" value="<?= $nota ?>"
+                                    <?= in_array($nota, \App\Models\Avaliacao::NOTAS_COM_DETALHE, true) ? 'data-abre-detalhe' : '' ?>
                                     <?= (string) $valor === (string) $nota ? 'checked' : '' ?>>
                                 <?= carinha($nota) ?>
                                 <span class="opcao-rotulo"><?= e($rotulo) ?></span>
                             </label>
                         <?php endforeach; ?>
+                    </div>
+                    <?php if ($pergunta['aceita_nao_utilizei']): ?>
+                        <label class="opcao-nao-utilizei">
+                            <input type="radio" name="resp[<?= $id ?>]" value="<?= \App\Models\Avaliacao::NAO_UTILIZEI ?>"
+                                <?= $valor === \App\Models\Avaliacao::NAO_UTILIZEI ? 'checked' : '' ?>>
+                            <span>Não utilizei</span>
+                        </label>
+                    <?php endif; ?>
+                    <div class="detalhe">
+                        <label for="detalhe-<?= $id ?>">Conte o que aconteceu <span class="pergunta-opcional">(opcional)</span></label>
+                        <textarea id="detalhe-<?= $id ?>" name="detalhe[<?= $id ?>]" rows="3"
+                                  maxlength="<?= \App\Models\Avaliacao::TEXTO_MAX ?>"
+                                  placeholder="O que não foi bem? Isso nos ajuda a melhorar."
+                                  data-contador="contador-detalhe-<?= $id ?>"><?= e($detalhe) ?></textarea>
+                        <p class="contador" id="contador-detalhe-<?= $id ?>" aria-live="polite"></p>
                     </div>
                 <?php else: ?>
                     <label class="sr-only" for="resp-<?= $id ?>">Sua resposta</label>

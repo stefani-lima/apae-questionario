@@ -29,17 +29,24 @@ final class Avaliacao
     // Questionário público
     // ------------------------------------------------------------------
 
+    /** Valor enviado pelo botão "Não utilizei". */
+    public const NAO_UTILIZEI = 'nao-utilizei';
+    /** Notas que abrem a caixa "Conte o que aconteceu" (Muito ruim e Ruim). */
+    public const NOTAS_COM_DETALHE = [1, 2];
+
     /**
      * Valida as respostas enviadas pelo formulário.
      *
-     * @param array $perguntas perguntas ativas (id, tipo, obrigatoria)
+     * @param array $perguntas perguntas ativas (id, tipo, obrigatoria, aceita_nao_utilizei)
      * @param mixed $entrada   $_POST['resp'] no formato [pergunta_id => valor]
-     * @return array{0: list<array{pergunta_id:int,nota:?int,texto:?string}>, 1: array<int|string,string>, 2: array<int,string>}
-     *         [respostas válidas, erros por pergunta, valores digitados para reexibir]
+     * @param mixed $detalhes  $_POST['detalhe'] no formato [pergunta_id => texto], usado só com nota 1 ou 2
+     * @return array{0: list<array{pergunta_id:int,nota:?int,texto:?string,nao_utilizou:bool}>, 1: array<int|string,string>, 2: array<int|string,string>}
+     *         [respostas válidas, erros por pergunta, valores digitados para reexibir (o detalhe fica em "d{id}")]
      */
-    public static function validarRespostas(array $perguntas, mixed $entrada): array
+    public static function validarRespostas(array $perguntas, mixed $entrada, mixed $detalhes = []): array
     {
         $entrada = is_array($entrada) ? $entrada : [];
+        $detalhes = is_array($detalhes) ? $detalhes : [];
         $respostas = [];
         $erros = [];
         $valores = [];
@@ -53,26 +60,41 @@ final class Avaliacao
             if ($bruto === '') {
                 if ($pergunta['obrigatoria']) {
                     $erros[$id] = $pergunta['tipo'] === 'escala'
-                        ? 'Escolha uma das carinhas para responder.'
+                        ? 'Escolha uma das opções para responder.'
                         : 'Escreva sua resposta.';
                 }
                 continue;
             }
 
             if ($pergunta['tipo'] === 'escala') {
+                if ($bruto === self::NAO_UTILIZEI && !empty($pergunta['aceita_nao_utilizei'])) {
+                    $respostas[] = ['pergunta_id' => $id, 'nota' => null, 'texto' => null, 'nao_utilizou' => true];
+                    continue;
+                }
                 $nota = filter_var($bruto, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 5]]);
                 if ($nota === false) {
-                    $erros[$id] = 'Escolha uma das carinhas para responder.';
+                    $erros[$id] = 'Escolha uma das opções para responder.';
                     $valores[$id] = '';
                     continue;
                 }
-                $respostas[] = ['pergunta_id' => $id, 'nota' => $nota, 'texto' => null];
+                // A caixa de texto só vale para Muito ruim e Ruim; com outra nota, o texto é descartado.
+                $detalhe = null;
+                if (in_array($nota, self::NOTAS_COM_DETALHE, true)) {
+                    $detalhe = is_string($detalhes[$id] ?? null) ? trim($detalhes[$id]) : '';
+                    $valores["d$id"] = $detalhe;
+                    if (mb_strlen($detalhe) > self::TEXTO_MAX) {
+                        $erros[$id] = 'Seu texto passou de ' . self::TEXTO_MAX . ' caracteres. Resuma um pouco, por favor.';
+                        continue;
+                    }
+                    $detalhe = $detalhe === '' ? null : $detalhe;
+                }
+                $respostas[] = ['pergunta_id' => $id, 'nota' => $nota, 'texto' => $detalhe, 'nao_utilizou' => false];
             } else {
                 if (mb_strlen($bruto) > self::TEXTO_MAX) {
                     $erros[$id] = 'Seu texto passou de ' . self::TEXTO_MAX . ' caracteres. Resuma um pouco, por favor.';
                     continue;
                 }
-                $respostas[] = ['pergunta_id' => $id, 'nota' => null, 'texto' => $bruto];
+                $respostas[] = ['pergunta_id' => $id, 'nota' => null, 'texto' => $bruto, 'nao_utilizou' => false];
             }
         }
 
@@ -94,13 +116,15 @@ final class Avaliacao
             $envioId = (int) $stmt->fetchColumn();
 
             $stmt = $this->db->prepare(
-                'INSERT INTO respostas (envio_id, pergunta_id, nota, texto) VALUES (:envio, :pergunta, :nota, :texto)'
+                'INSERT INTO respostas (envio_id, pergunta_id, nota, texto, nao_utilizou)
+                 VALUES (:envio, :pergunta, :nota, :texto, :nao_utilizou)'
             );
             foreach ($respostas as $resposta) {
                 $stmt->bindValue('envio', $envioId, PDO::PARAM_INT);
                 $stmt->bindValue('pergunta', $resposta['pergunta_id'], PDO::PARAM_INT);
                 $stmt->bindValue('nota', $resposta['nota'], $resposta['nota'] === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
                 $stmt->bindValue('texto', $resposta['texto'], $resposta['texto'] === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
+                $stmt->bindValue('nao_utilizou', !empty($resposta['nao_utilizou']), PDO::PARAM_BOOL);
                 $stmt->execute();
             }
             $this->db->commit();
@@ -198,13 +222,14 @@ final class Avaliacao
                     COUNT(r.nota) FILTER (WHERE r.nota = 2) AS n2,
                     COUNT(r.nota) FILTER (WHERE r.nota = 3) AS n3,
                     COUNT(r.nota) FILTER (WHERE r.nota = 4) AS n4,
-                    COUNT(r.nota) FILTER (WHERE r.nota = 5) AS n5
+                    COUNT(r.nota) FILTER (WHERE r.nota = 5) AS n5,
+                    COUNT(r.id) FILTER (WHERE r.nao_utilizou) AS nao_utilizou
                FROM perguntas p
                LEFT JOIN (respostas r JOIN envios e ON e.id = r.envio_id AND $where)
                       ON r.pergunta_id = p.id
               WHERE p.tipo = 'escala'
               GROUP BY p.id
-             HAVING p.ativa OR COUNT(r.nota) > 0
+             HAVING p.ativa OR COUNT(r.id) > 0
               ORDER BY p.ordem, p.id"
         );
         $stmt->execute($params);
@@ -216,7 +241,7 @@ final class Avaliacao
     {
         [$where, $params] = $this->filtro($periodo);
         $stmt = $this->db->prepare(
-            "SELECT e.id AS envio_id, e.criado_em, r.texto, p.texto AS pergunta
+            "SELECT e.id AS envio_id, e.criado_em, r.texto, r.nota, p.texto AS pergunta
                FROM respostas r
                JOIN envios e    ON e.id = r.envio_id
                JOIN perguntas p ON p.id = r.pergunta_id
@@ -268,7 +293,7 @@ final class Avaliacao
             return null;
         }
         $stmt = $this->db->prepare(
-            'SELECT p.texto AS pergunta, p.tipo, r.nota, r.texto
+            'SELECT p.texto AS pergunta, p.tipo, r.nota, r.texto, r.nao_utilizou
                FROM respostas r JOIN perguntas p ON p.id = r.pergunta_id
               WHERE r.envio_id = :id
               ORDER BY p.ordem, p.id'
@@ -302,7 +327,7 @@ final class Avaliacao
 
         [$where, $params] = $this->filtro($periodo);
         $stmt = $this->db->prepare(
-            "SELECT e.id, e.criado_em, e.origem, r.pergunta_id, r.nota, r.texto
+            "SELECT e.id, e.criado_em, e.origem, r.pergunta_id, r.nota, r.texto, r.nao_utilizou
                FROM envios e LEFT JOIN respostas r ON r.envio_id = e.id
               WHERE $where
               ORDER BY e.criado_em, e.id"
@@ -314,7 +339,11 @@ final class Avaliacao
             $id = (int) $linha['id'];
             $porEnvio[$id] ??= ['criado_em' => $linha['criado_em'], 'origem' => $linha['origem'], 'valores' => []];
             if ($linha['pergunta_id'] !== null) {
-                $porEnvio[$id]['valores'][(int) $linha['pergunta_id']] = $linha['nota'] ?? $linha['texto'];
+                $porEnvio[$id]['valores'][(int) $linha['pergunta_id']] = match (true) {
+                    (bool) $linha['nao_utilizou'] => 'Não utilizei',
+                    $linha['nota'] !== null && $linha['texto'] !== null => $linha['nota'] . ' - ' . $linha['texto'],
+                    default => $linha['nota'] ?? $linha['texto'],
+                };
             }
         }
 

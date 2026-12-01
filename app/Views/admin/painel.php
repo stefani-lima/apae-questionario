@@ -56,6 +56,7 @@ $media = $indicadores['media'];
         <ul class="resultados">
             <?php foreach ($perguntas as $pergunta):
                 $total = (int) $pergunta['total'];
+                $naoUtilizou = (int) $pergunta['nao_utilizou'];
                 $m = $pergunta['media'] === null ? null : (float) $pergunta['media'];
             ?>
                 <li class="resultado">
@@ -68,7 +69,8 @@ $media = $indicadores['media'];
                                 <?= carinha(nota_arredondada($m), 'resultado-rosto') ?>
                                 <strong><?= numero_br($m) ?></strong>
                             <?php endif; ?>
-                            <span><?= $total ?> <?= $total === 1 ? 'resposta' : 'respostas' ?></span>
+                            <span><?= $total ?> <?= $total === 1 ? 'resposta' : 'respostas' ?><?php if ($naoUtilizou > 0): ?>,
+                                <?= $naoUtilizou ?> não <?= $naoUtilizou === 1 ? 'utilizou' : 'utilizaram' ?><?php endif; ?></span>
                         </p>
                     </div>
                     <?php if ($total > 0): ?>
@@ -84,7 +86,7 @@ $media = $indicadores['media'];
                             <?php endfor; ?>
                         </div>
                     <?php else: ?>
-                        <p class="resultado-sem">Sem respostas no período.</p>
+                        <p class="resultado-sem"><?= $naoUtilizou > 0 ? 'Ninguém deu nota no período: só houve "Não utilizei".' : 'Sem respostas no período.' ?></p>
                     <?php endif; ?>
                 </li>
             <?php endforeach; ?>
@@ -102,6 +104,10 @@ $media = $indicadores['media'];
             <ul class="comentarios">
                 <?php foreach ($comentarios as $c): ?>
                     <li>
+                        <?php if ($c['nota'] !== null): ?>
+                            <p class="comentario-contexto"><?= carinha((int) $c['nota'], 'celula-rosto') ?>
+                                <?= e(ROTULOS_NOTA[(int) $c['nota']]) ?> em: <?= e($c['pergunta']) ?></p>
+                        <?php endif; ?>
                         <blockquote><?= nl2br(e($c['texto'])) ?></blockquote>
                         <p><a href="<?= e(url('admin/avaliacoes/' . (int) $c['envio_id'])) ?>">Avaliação #<?= (int) $c['envio_id'] ?></a>, <?= e(data_br($c['criado_em'])) ?></p>
                     </li>

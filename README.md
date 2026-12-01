@@ -16,7 +16,7 @@ Site publicado:
 
 ## Funcionalidades
 
-- Questionário anônimo com notas de 1 a 5 (carinhas) e campo para comentários
+- Questionário anônimo com notas de 1 a 5 (carinhas), opção "Não utilizei" e caixa para contar o que aconteceu quando a nota é Ruim ou Muito ruim
 - Login da equipe da APAE
 - Cadastro, edição, ordenação e desativação de perguntas
 - Painel com a média geral, a distribuição das notas e os comentários, com filtro por período

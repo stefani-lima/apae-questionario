@@ -49,6 +49,10 @@ use App\Models\Pergunta;
             <span>Resposta obrigatória</span>
         </label>
         <label class="caixa">
+            <input type="checkbox" name="aceita_nao_utilizei" value="1" <?= $dados['aceita_nao_utilizei'] ? 'checked' : '' ?>>
+            <span>Oferecer a opção "Não utilizei" (só nas carinhas)</span>
+        </label>
+        <label class="caixa">
             <input type="checkbox" name="ativa" value="1" <?= $dados['ativa'] ? 'checked' : '' ?>>
             <span>Mostrar no questionário</span>
         </label>
