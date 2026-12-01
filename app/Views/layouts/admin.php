@@ -56,5 +56,9 @@ $itensMenu = [
         <?php endforeach; ?>
         <?= $conteudo ?>
     </main>
+    <footer class="rodape-admin">
+        <p>&copy; <?= date('Y') ?> <?= e(APP_NOME) ?> · Contato:
+            <a href="mailto:<?= e(APP_EMAIL_CONTATO) ?>"><?= e(APP_EMAIL_CONTATO) ?></a></p>
+    </footer>
 </body>
 </html>

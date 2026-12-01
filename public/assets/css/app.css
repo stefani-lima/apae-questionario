@@ -241,7 +241,12 @@ textarea { resize: vertical; min-height: 7rem; }
 .obrigado .abertura-texto { margin-left: auto; margin-right: auto; }
 .obrigado-totem { color: var(--suave); }
 
-.rodape-publico { max-width: 680px; margin: 0 auto; padding: 0 1rem 2rem; color: var(--suave); font-size: .9rem; }
+.rodape-publico { max-width: 680px; margin: 0 auto; padding: 1rem 1rem 2rem; color: var(--suave); font-size: .9rem; border-top: 1px solid var(--linha); }
+.rodape-publico p { margin: .35rem 0; }
+.rodape-publico a { overflow-wrap: anywhere; }
+.rodape-assinatura { font-size: .85rem; }
+.rodape-admin { max-width: 1120px; margin: 0 auto; padding: 1rem 1rem 2rem; color: var(--suave); font-size: .9rem; border-top: 1px solid var(--linha); }
+.rodape-admin p { margin: 0; }
 
 @media (min-width: 560px) {
   .pergunta { padding: 1.5rem 1.5rem 1.25rem; }
