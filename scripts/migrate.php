@@ -72,6 +72,35 @@ if ((int) $db->query('SELECT COUNT(*) FROM perguntas')->fetchColumn() === 0) {
     echo "Perguntas padrão inseridas.\n";
 }
 
+/*
+ * Migração única "remove-admin-padrao-2026-12": exclui a conta admin@apae.org.br
+ * (o e-mail de exemplo do .env.example). Salvaguarda: só exclui se houver outra
+ * conta ativa; senão, avisa e tenta de novo no próximo deploy, para a equipe não
+ * ficar sem acesso nem a conta ser recriada logo abaixo pelo ADMIN_EMAIL.
+ */
+$migracao = 'remove-admin-padrao-2026-12';
+$emailRemovido = 'admin@apae.org.br';
+$aplicada = $db->prepare('SELECT 1 FROM migracoes WHERE nome = :nome');
+$aplicada->execute(['nome' => $migracao]);
+if (!$aplicada->fetchColumn()) {
+    $outras = $db->prepare('SELECT COUNT(*) FROM usuarios WHERE ativo AND LOWER(email) <> LOWER(:email)');
+    $outras->execute(['email' => $emailRemovido]);
+    $existe = $db->prepare('SELECT COUNT(*) FROM usuarios WHERE LOWER(email) = LOWER(:email)');
+    $existe->execute(['email' => $emailRemovido]);
+
+    if ((int) $existe->fetchColumn() > 0 && (int) $outras->fetchColumn() === 0) {
+        echo "Aviso: $emailRemovido não foi excluída porque é a única conta ativa. "
+            . "Cadastre outro usuário em Usuários e faça um novo deploy.\n";
+    } else {
+        $db->beginTransaction();
+        $excluir = $db->prepare('DELETE FROM usuarios WHERE LOWER(email) = LOWER(:email)');
+        $excluir->execute(['email' => $emailRemovido]);
+        $db->prepare('INSERT INTO migracoes (nome) VALUES (:nome)')->execute(['nome' => $migracao]);
+        $db->commit();
+        echo "Migração $migracao aplicada: {$excluir->rowCount()} conta(s) excluída(s).\n";
+    }
+}
+
 $usuarios = new Usuario($db);
 if ($usuarios->total() === 0) {
     $nome = env('ADMIN_NOME', 'Administrador');
