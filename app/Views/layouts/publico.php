@@ -43,6 +43,9 @@ foreach (['logo.svg', 'logo.png', 'logo.jpg', 'logo.webp'] as $arquivoLogo) {
     </main>
     <footer class="rodape-publico">
         <p>Avaliação anônima. Não pedimos seu nome nem seus dados.</p>
+        <p>Dúvidas ou sugestões? Escreva para
+            <a href="mailto:<?= e(APP_EMAIL_CONTATO) ?>"><?= e(APP_EMAIL_CONTATO) ?></a>.</p>
+        <p class="rodape-assinatura">&copy; <?= date('Y') ?> <?= e(APP_NOME) ?></p>
     </footer>
 </body>
 </html>

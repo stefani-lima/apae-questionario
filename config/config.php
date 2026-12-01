@@ -38,6 +38,8 @@ function env(string $chave, ?string $padrao = null): ?string
 carregar_env(BASE_PATH . '/.env');
 
 define('APP_NOME', env('APP_NOME', 'APAE de Rio do Sul'));
+// E-mail de contato exibido no rodapé do site.
+define('APP_EMAIL_CONTATO', env('APP_EMAIL_CONTATO', 'contato@apaeriodosul.com.br'));
 define('APP_PRODUCAO', env('APP_ENV', 'production') === 'production');
 
 ini_set('display_errors', APP_PRODUCAO ? '0' : '1');
