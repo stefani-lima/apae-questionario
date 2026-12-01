@@ -63,7 +63,7 @@
       if (ok) algumaResposta = true;
       if (!ok && fieldset.dataset.obrigatoria === '1') {
         mostrarErro(fieldset, fieldset.dataset.tipo === 'escala'
-          ? 'Escolha uma das carinhas para responder.'
+          ? 'Escolha uma das opções para responder.'
           : 'Escreva sua resposta.');
         primeira = primeira || fieldset;
       }

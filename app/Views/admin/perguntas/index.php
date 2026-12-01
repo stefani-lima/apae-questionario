@@ -48,6 +48,7 @@ $ultimo = count($perguntas) - 1;
                     <p class="item-detalhes">
                         <span class="etiqueta etiqueta-<?= e($p['tipo']) ?>"><?= $p['tipo'] === 'escala' ? 'Carinhas 1 a 5' : 'Texto livre' ?></span>
                         <span><?= $p['obrigatoria'] ? 'Obrigatória' : 'Opcional' ?></span>
+                        <?php if ($p['tipo'] === 'escala' && $p['aceita_nao_utilizei']): ?><span>Com "Não utilizei"</span><?php endif; ?>
                         <span><?= $respostas ?> <?= $respostas === 1 ? 'resposta' : 'respostas' ?></span>
                         <?php if (!$p['ativa']): ?><span class="etiqueta">Fora do questionário</span><?php endif; ?>
                     </p>

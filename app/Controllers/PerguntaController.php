@@ -22,7 +22,7 @@ final class PerguntaController extends Controller
     public function criar(): void
     {
         $this->exigirLogin();
-        $this->formulario(null, ['texto' => '', 'tipo' => 'escala', 'obrigatoria' => true, 'ativa' => true]);
+        $this->formulario(null, ['texto' => '', 'tipo' => 'escala', 'obrigatoria' => true, 'ativa' => true, 'aceita_nao_utilizei' => true]);
     }
 
     public function salvar(): void
@@ -36,7 +36,7 @@ final class PerguntaController extends Controller
             $this->formulario(null, $dados, $erros);
             return;
         }
-        (new Pergunta())->criar($dados['texto'], $dados['tipo'], $dados['obrigatoria'], $dados['ativa']);
+        (new Pergunta())->criar($dados['texto'], $dados['tipo'], $dados['obrigatoria'], $dados['ativa'], $dados['aceita_nao_utilizei']);
         flash('sucesso', 'Pergunta criada. Ela foi colocada no fim da lista.');
         $this->redirecionar('admin/perguntas');
     }
@@ -50,6 +50,7 @@ final class PerguntaController extends Controller
             'tipo' => $pergunta['tipo'],
             'obrigatoria' => (bool) $pergunta['obrigatoria'],
             'ativa' => (bool) $pergunta['ativa'],
+            'aceita_nao_utilizei' => (bool) $pergunta['aceita_nao_utilizei'],
         ]);
     }
 
@@ -69,7 +70,7 @@ final class PerguntaController extends Controller
             $this->formulario($pergunta, $dados, $erros);
             return;
         }
-        (new Pergunta())->atualizar($id, $dados['texto'], $dados['tipo'], $dados['obrigatoria'], $dados['ativa']);
+        (new Pergunta())->atualizar($id, $dados['texto'], $dados['tipo'], $dados['obrigatoria'], $dados['ativa'], $dados['aceita_nao_utilizei']);
         flash('sucesso', 'Pergunta atualizada.');
         $this->redirecionar('admin/perguntas');
     }
@@ -128,6 +129,7 @@ final class PerguntaController extends Controller
             'tipo' => (string) ($_POST['tipo'] ?? ''),
             'obrigatoria' => isset($_POST['obrigatoria']),
             'ativa' => isset($_POST['ativa']),
+            'aceita_nao_utilizei' => isset($_POST['aceita_nao_utilizei']),
         ];
     }
 

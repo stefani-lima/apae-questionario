@@ -6,8 +6,9 @@ declare(strict_types=1);
  *   php scripts/migrate.php
  *
  * 1. Cria as tabelas (database/schema.sql, idempotente).
- * 2. Insere as perguntas padrão se não houver nenhuma (database/seed.sql).
- * 3. Cria o primeiro administrador se não houver usuários.
+ * 2. Aplica migrações de dados únicas (ex.: troca das perguntas de dez/2026).
+ * 3. Insere as perguntas padrão se não houver nenhuma (database/seed.sql).
+ * 4. Cria o primeiro administrador se não houver usuários.
  *    Usa ADMIN_NOME / ADMIN_EMAIL / ADMIN_SENHA do ambiente; sem elas, pergunta no terminal.
  */
 
@@ -40,6 +41,31 @@ if ($db === null) {
 
 $db->exec(file_get_contents(BASE_PATH . '/database/schema.sql'));
 echo "Tabelas verificadas.\n";
+
+/*
+ * Migração única "avaliacao-institucional-2026-12" (pedido da coordenação, dez/2026):
+ * apaga TODAS as avaliações gravadas e troca as perguntas pelas do documento
+ * "Avaliação Institucional" (database/seed.sql). Roda uma vez por banco; depois
+ * fica registrada na tabela `migracoes` e não repete.
+ */
+$migracao = 'avaliacao-institucional-2026-12';
+$aplicada = $db->prepare('SELECT 1 FROM migracoes WHERE nome = :nome');
+$aplicada->execute(['nome' => $migracao]);
+if (!$aplicada->fetchColumn()) {
+    $db->beginTransaction();
+    try {
+        $db->exec('TRUNCATE respostas, envios RESTART IDENTITY');
+        $db->exec('DELETE FROM perguntas');
+        $db->exec("SELECT setval(pg_get_serial_sequence('perguntas', 'id'), 1, false)");
+        $db->exec(file_get_contents(BASE_PATH . '/database/seed.sql'));
+        $db->prepare('INSERT INTO migracoes (nome) VALUES (:nome)')->execute(['nome' => $migracao]);
+        $db->commit();
+    } catch (Throwable $erro) {
+        $db->rollBack();
+        throw $erro;
+    }
+    echo "Migração $migracao aplicada: avaliações apagadas e perguntas novas inseridas.\n";
+}
 
 if ((int) $db->query('SELECT COUNT(*) FROM perguntas')->fetchColumn() === 0) {
     $db->exec(file_get_contents(BASE_PATH . '/database/seed.sql'));

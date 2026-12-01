@@ -16,8 +16,11 @@
             <div>
                 <dt><?= e($r['pergunta']) ?></dt>
                 <dd>
-                    <?php if ($r['nota'] !== null): ?>
+                    <?php if ($r['nao_utilizou']): ?>
+                        <span class="etiqueta">Não utilizei</span>
+                    <?php elseif ($r['nota'] !== null): ?>
                         <span class="media-celula"><?= carinha((int) $r['nota'], 'celula-rosto') ?> <?= e(ROTULOS_NOTA[(int) $r['nota']]) ?> (<?= (int) $r['nota'] ?>)</span>
+                        <?php if ($r['texto'] !== null): ?><blockquote><?= nl2br(e($r['texto'])) ?></blockquote><?php endif; ?>
                     <?php else: ?>
                         <blockquote><?= nl2br(e($r['texto'])) ?></blockquote>
                     <?php endif; ?>
